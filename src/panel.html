@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LX04 · 硬件监控</title>
+<style>
+*{box-sizing:border-box}body{background:#090e16;color:#f5f8ff;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{font-size:1vw;width:100em;height:60em;padding:3em 4em}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between}
+header{height:5em}header b{font-size:2.8em;letter-spacing:.05em}#clock{font:3em Consolas}
+article{display:flex;justify-content:space-between;margin:2em 0}section{width:45em;background:#131e2d;border-radius:2.4em;padding:3em;border-top:.45em solid var(--c)}
+h1{margin:0;color:var(--c);font-size:3.5em}small{font-size:2em;color:#c4cedd}strong{font-size:10em;line-height:1.4}em{font:4em "Segoe UI";color:var(--c);margin-left:.25em}
+.line span{font-size:2.35em;color:#b6c5d7}.line b{font-size:4em}
+.track{height:1.4em;background:#29384c;border-radius:1em;overflow:hidden;margin:1em 0 2em}
+.bar{background:var(--c);height:100%;width:0;transition:width .4s}
+canvas{width:100%;height:7em;display:block}
+footer{color:#b0bfd3;font-size:2em}#status{color:#5ce5c3}
+@media(min-aspect-ratio:5/3){main{font-size:1.66667vh}}</style><main><header><b>硬件监控</b><div id="clock"></div></header><article></article><footer><span id="status">正在读取</span><span id="note"></span></footer></main>
+<script>
+const el=id=>document.getElementById(id),historyData={c:[],g:[]};
+for(const key of ['c','g']){
+document.querySelector('article').insertAdjacentHTML('beforeend',`<section style="--c:${key=='c'?'#59e4cb':'#83b5ff'}"><div class="line"><h1>${key=='c'?'CPU':'GPU'}</h1><small id="${key}"></small></div><strong id="${key}t">—</strong><em>°C</em><div class="line"><span>占用率</span><b id="${key}l">—</b></div><div class="track"><div class="bar" id="${key}b"></div></div><canvas id="${key}h" width="600" height="110"></canvas></section>`)
+}
+function render(d){
+for(const k of ['c','g']){
+const v=d[k+'l'],t=d[k+'t'],h=historyData[k];
+if(d[k+'pu'])el(k).textContent=d[k+'pu'].replace('AMD ','');
+el(k+'t').textContent=t==null?'—':t;el(k+'l').textContent=v==null?'—':v+'%';el(k+'b').style.width=(v||0)+'%';
+h.push(v);if(h.length>30)h.shift();
+const ctx=el(k+'h').getContext('2d');ctx.clearRect(0,0,600,110);ctx.strokeStyle=getComputedStyle(el(k+'b')).backgroundColor;ctx.lineWidth=4;ctx.beginPath();
+h.forEach((x,i)=>{if(x!=null)ctx[i&&h[i-1]!=null?'lineTo':'moveTo'](598-(h.length-1-i)*20,106-x)});ctx.stroke()
+}
+el('status').textContent=d.ts?'● 实时采样':'等待数据';el('note').textContent=d.ts&&d.ct==null?'CPU 温度未接入':'最近 30 次占用率'
+}
+let last=0,changed=0;
+function refresh(){
+fetch('/data').then(r=>r.json()).then(d=>{if(d.ts&&last!==d.ts){last=d.ts;changed=Date.now();render(d)}}).catch(()=>{});
+
+if(Date.now()-changed>7500&&last){render({});last=0}
+}
+setInterval(()=>el('clock').textContent=new Date().toTimeString().slice(0,8),500);refresh();setInterval(refresh,2000)
+</script></html>
+
