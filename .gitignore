@@ -1,0 +1,17 @@
+bin/
+obj/
+out/
+stage/
+host/
+dist/
+test-cache/
+*.p12
+*.pass
+*.exe
+*.apk*
+*.dll
+*.jar
+*.dex
+*.test.txt
+android-build/android-*/
+android-build/classes/
